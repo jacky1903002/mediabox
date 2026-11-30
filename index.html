@@ -71,7 +71,7 @@
         }
         .side-cat-drag-over {
             outline: 2px dashed #d97706 !important;
-            background-color: rgba(217, 119, 6, 0.22) !important;
+            background-color: rgba(217, 119, 6, 0.25) !important;
             transform: scale(1.02);
         }
         .card-dragging {
@@ -84,7 +84,7 @@
     <!-- 拖曳多選提示徽章 -->
     <div id="dragSelectionBadge" class="fixed bottom-6 right-6 z-50 hidden pointer-events-none bg-amber-600 text-white text-xs font-extrabold px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-2">
         <i class="fa-solid fa-layer-group"></i>
-        <span>正在拖曳 <span id="dragBadgeCount">1</span> 張照片至目標分類</span>
+        <span>正在拖曳 <span id="dragBadgeCount">1</span> 張照片至左側分類</span>
     </div>
 
     <!-- Firebase SDK -->
@@ -297,7 +297,7 @@
                     </div>
                     <div>
                         <h2 class="font-extrabold text-stone-900 dark:text-white text-base">照片記錄</h2>
-                        <p class="text-xs text-stone-600 dark:text-stone-400 font-medium">勾選多張照片拖曳至左側分類面板快速歸檔｜雙擊照片分類亦可下拉選單歸檔</p>
+                        <p class="text-xs text-stone-600 dark:text-stone-400 font-medium">勾選多張照片拖曳至左側快速切換分類完成歸檔｜雙擊照片分類亦可下拉選單歸檔</p>
                     </div>
                 </div>
 
@@ -371,10 +371,10 @@
                         </select>
                     </div>
 
-                    <!-- 分類快速切換與拖曳歸檔清單 -->
+                    <!-- 快速切換分類（支援多選拖曳放開歸檔） -->
                     <div class="space-y-1.5">
                         <div class="text-[11px] font-extrabold text-stone-500 dark:text-stone-400 px-1 flex items-center justify-between">
-                            <span>拖曳照片至此歸檔 / 點擊篩選</span>
+                            <span>快速切換分類（拖曳至此歸檔）</span>
                             <span>張數</span>
                         </div>
                         <div id="photoSideCategoryList" class="space-y-1.5 max-h-[55vh] overflow-y-auto custom-scrollbar pr-1"></div>
@@ -382,7 +382,7 @@
 
                     <div class="text-[11px] text-stone-500 dark:text-stone-400 bg-[#fcfaf7] dark:bg-stone-800/60 p-3 rounded-xl border border-stone-200 dark:border-stone-800 leading-relaxed">
                         <i class="fa-solid fa-hand-pointer text-amber-500 mr-1"></i>
-                        勾選多張照片後，<strong>拖曳其中一張拉到左側分類按鈕放開</strong>即可批次歸檔；<strong>雙擊</strong>照片分類標籤也可下拉選取歸檔。
+                        勾選多張照片後，<strong>拖曳其中一張到左邊快速切換分類的任一分類放開</strong>即可批次歸檔；<strong>雙擊</strong>照片分類標籤也可下拉選取歸檔。
                     </div>
                 </aside>
 
@@ -1176,33 +1176,35 @@
             if (selectAllText) selectAllText.innerText = allVisibleSelected ? '取消全選' : '全選';
 
             if (!sideList) return;
+            sideList.innerHTML = '';
 
-            let html = `
-                <button onclick="selectSideCategory('ALL')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-extrabold transition ${selectedPhotoCategory === 'ALL' ? 'bg-amber-600 text-white shadow' : 'bg-[#fcfaf7] dark:bg-stone-800/70 text-stone-700 dark:text-stone-300 hover:bg-amber-500/10'}">
-                    <span><i class="fa-solid fa-layer-group mr-1.5"></i>全部分類</span>
-                    <span>${photoList.length}</span>
-                </button>
+            const allBtn = document.createElement('button');
+            allBtn.type = 'button';
+            allBtn.className = `w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-extrabold transition ${selectedPhotoCategory === 'ALL' ? 'bg-amber-600 text-white shadow' : 'bg-[#fcfaf7] dark:bg-stone-800/70 text-stone-700 dark:text-stone-300 hover:bg-amber-500/10'}`;
+            allBtn.onclick = () => selectSideCategory('ALL');
+            allBtn.innerHTML = `
+                <span class="pointer-events-none"><i class="fa-solid fa-layer-group mr-1.5"></i>全部分類</span>
+                <span class="pointer-events-none">${photoList.length}</span>
             `;
+            sideList.appendChild(allBtn);
 
             categories.forEach(cat => {
                 const count = photoList.filter(p => (p.category || '素材與文件') === cat).length;
                 const active = selectedPhotoCategory === cat;
-                const escapedCat = cat.replace(/'/g, "\\'");
-                html += `
-                    <button type="button"
-                        data-side-category="${cat}"
-                        onclick="selectSideCategory('${escapedCat}')"
-                        ondragover="handleSideCategoryDragOver(event)"
-                        ondragleave="handleSideCategoryDragLeave(event)"
-                        ondrop="handleSideCategoryDrop(event, '${escapedCat}')"
-                        class="side-cat-dropzone w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition ${active ? 'bg-amber-600 text-white shadow' : 'bg-[#fcfaf7] dark:bg-stone-800/70 text-stone-700 dark:text-stone-300 hover:bg-amber-500/10'}">
-                        <span class="truncate mr-2 pointer-events-none"><i class="fa-regular fa-folder mr-1.5"></i>${cat}</span>
-                        <span class="shrink-0 px-1.5 py-0.5 rounded-md text-[10px] pointer-events-none ${active ? 'bg-white/20 text-white' : 'bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-300'}">${count}</span>
-                    </button>
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.dataset.sideCategory = cat;
+                btn.className = `side-cat-dropzone w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition ${active ? 'bg-amber-600 text-white shadow' : 'bg-[#fcfaf7] dark:bg-stone-800/70 text-stone-700 dark:text-stone-300 hover:bg-amber-500/10'}`;
+                btn.onclick = () => selectSideCategory(cat);
+                btn.addEventListener('dragover', handleSideCategoryDragOver);
+                btn.addEventListener('dragleave', handleSideCategoryDragLeave);
+                btn.addEventListener('drop', (e) => handleSideCategoryDrop(e, cat));
+                btn.innerHTML = `
+                    <span class="truncate mr-2 pointer-events-none"><i class="fa-regular fa-folder mr-1.5"></i>${cat}</span>
+                    <span class="shrink-0 px-1.5 py-0.5 rounded-md text-[10px] pointer-events-none ${active ? 'bg-white/20 text-white' : 'bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-300'}">${count}</span>
                 `;
+                sideList.appendChild(btn);
             });
-
-            sideList.innerHTML = html;
         }
 
         function getVisiblePhotos() {
@@ -1463,6 +1465,27 @@
             renderPhotoGallery();
         }
 
+        function extractDraggedPhotoIds(e) {
+            if (draggedPhotoIds && draggedPhotoIds.length > 0) {
+                return [...draggedPhotoIds];
+            }
+            if (e && e.dataTransfer) {
+                try {
+                    const customData = e.dataTransfer.getData('application/x-mediabox-photos');
+                    if (customData) {
+                        const parsed = JSON.parse(customData);
+                        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+                    }
+                    const textData = e.dataTransfer.getData('text/plain');
+                    if (textData) {
+                        const parsed = JSON.parse(textData);
+                        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+                    }
+                } catch (_) {}
+            }
+            return [];
+        }
+
         function handlePhotoDragStart(e, id) {
             if (selectedPhotoIds.includes(id) && selectedPhotoIds.length > 1) {
                 draggedPhotoIds = [...selectedPhotoIds];
@@ -1470,8 +1493,14 @@
                 draggedPhotoIds = [id];
             }
 
-            e.dataTransfer.setData('text/plain', JSON.stringify(draggedPhotoIds));
-            e.target.classList.add('card-dragging');
+            if (e.dataTransfer) {
+                e.dataTransfer.effectAllowed = 'move';
+                const payload = JSON.stringify(draggedPhotoIds);
+                e.dataTransfer.setData('text/plain', payload);
+                e.dataTransfer.setData('application/x-mediabox-photos', payload);
+            }
+
+            e.currentTarget.classList.add('card-dragging');
 
             if (draggedPhotoIds.length > 1) {
                 document.querySelectorAll('.photo-card').forEach(card => {
@@ -1490,7 +1519,7 @@
         }
 
         function handlePhotoDragEnd(e) {
-            e.target.classList.remove('card-dragging');
+            if (e && e.currentTarget) e.currentTarget.classList.remove('card-dragging');
             document.querySelectorAll('.photo-card').forEach(card => card.classList.remove('card-dragging'));
             document.querySelectorAll('.photo-grid-dropzone').forEach(el => el.classList.remove('photo-drag-over'));
             document.querySelectorAll('.side-cat-dropzone').forEach(el => el.classList.remove('side-cat-drag-over'));
@@ -1502,6 +1531,7 @@
 
         function handlePhotoDragOver(e) {
             e.preventDefault();
+            if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
             e.currentTarget.classList.add('photo-drag-over');
         }
 
@@ -1513,15 +1543,8 @@
             e.preventDefault();
             e.currentTarget.classList.remove('photo-drag-over');
             
-            let idsToMove = draggedPhotoIds;
-            if (!idsToMove || idsToMove.length === 0) {
-                try {
-                    const parsed = JSON.parse(e.dataTransfer.getData('text/plain'));
-                    if (Array.isArray(parsed)) idsToMove = parsed;
-                } catch (_) {}
-            }
-
-            if (idsToMove && idsToMove.length > 0) {
+            const idsToMove = extractDraggedPhotoIds(e);
+            if (idsToMove.length > 0) {
                 archivePhotosToCategory(idsToMove, targetCat);
                 draggedPhotoIds = [];
             }
@@ -1529,6 +1552,7 @@
 
         function handleSideCategoryDragOver(e) {
             e.preventDefault();
+            if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
             e.currentTarget.classList.add('side-cat-drag-over');
         }
 
@@ -1540,15 +1564,8 @@
             e.preventDefault();
             e.currentTarget.classList.remove('side-cat-drag-over');
 
-            let idsToMove = draggedPhotoIds;
-            if (!idsToMove || idsToMove.length === 0) {
-                try {
-                    const parsed = JSON.parse(e.dataTransfer.getData('text/plain'));
-                    if (Array.isArray(parsed)) idsToMove = parsed;
-                } catch (_) {}
-            }
-
-            if (idsToMove && idsToMove.length > 0) {
+            const idsToMove = extractDraggedPhotoIds(e);
+            if (idsToMove.length > 0) {
                 archivePhotosToCategory(idsToMove, targetCat);
                 draggedPhotoIds = [];
             }
