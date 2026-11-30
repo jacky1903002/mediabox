@@ -286,7 +286,7 @@
                     </div>
                     <div>
                         <h2 class="font-extrabold text-stone-900 dark:text-white text-base">照片記錄</h2>
-                        <p class="text-xs text-stone-600 dark:text-stone-400 font-medium">同步 GitHub (`main` 分支：image、image-01、image-02、image-03) 並自動保留最舊重複檔名</p>
+                        <p class="text-xs text-stone-600 dark:text-stone-400 font-medium">同步 GitHub (`main` 分支：image、image-01、image-02、image-03)｜雙擊照片分類可下拉選單自動歸檔</p>
                     </div>
                 </div>
 
@@ -1003,7 +1003,7 @@
 
             try {
                 const now = Date.now();
-                const cacheTtlMs = 60 * 1000; // 60 秒內重複同步直接沿用快取，節省 API 次數
+                const cacheTtlMs = 60 * 1000;
 
                 let treeData = cachedGithubTreeItems;
                 if (!treeData || (now - lastGithubSyncAt > cacheTtlMs)) {
@@ -1061,7 +1061,6 @@
                     });
                 });
 
-                // 依檔名比對，一模一樣的只保留最舊的那一個（image 最舊 -> image-03 最新）
                 const uniqueByFileName = new Map();
                 let duplicateRemovedCount = 0;
 
@@ -1149,6 +1148,54 @@
             renderPhotoGallery();
         }
 
+        // 雙擊分類標籤開啟下拉選單
+        function enableCategoryEdit(photoId) {
+            const photo = photoList.find(p => p.id === photoId);
+            if (!photo) return;
+
+            const displayEl = document.getElementById(`categoryDisplay_${photoId}`);
+            const selectEl = document.getElementById(`categorySelect_${photoId}`);
+            if (!displayEl || !selectEl) return;
+
+            const categories = getAllPhotoCategories();
+            const currentCat = photo.category || '素材與文件';
+
+            selectEl.innerHTML = categories
+                .map(cat => `<option value="${cat}" ${cat === currentCat ? 'selected' : ''}>${cat}</option>`)
+                .join('');
+
+            displayEl.classList.add('hidden');
+            selectEl.classList.remove('hidden');
+            selectEl.focus();
+        }
+
+        function cancelCategoryEdit(photoId) {
+            const displayEl = document.getElementById(`categoryDisplay_${photoId}`);
+            const selectEl = document.getElementById(`categorySelect_${photoId}`);
+            if (displayEl && selectEl) {
+                selectEl.classList.add('hidden');
+                displayEl.classList.remove('hidden');
+            }
+        }
+
+        // 選取分類後立即自動歸檔
+        function changePhotoCategory(photoId, newCategory) {
+            const photo = photoList.find(p => p.id === photoId);
+            if (!photo || !newCategory) {
+                cancelCategoryEdit(photoId);
+                return;
+            }
+
+            if (photo.category !== newCategory) {
+                photo.category = newCategory;
+                saveData();
+                populatePhotoCategoryFilter();
+                renderPhotoGallery();
+            } else {
+                cancelCategoryEdit(photoId);
+            }
+        }
+
         function renderPhotoGallery() {
             const container = document.getElementById('photoCategorySections');
             if(!container) return;
@@ -1203,7 +1250,7 @@
                 grid.addEventListener('drop', (e) => handlePhotoDrop(e, cat));
 
                 if (catPhotos.length === 0) {
-                    grid.innerHTML = `<div class="col-span-full flex items-center justify-center text-xs font-bold text-stone-400 py-6">此分類尚無照片，可將其他照片拖曳至此</div>`;
+                    grid.innerHTML = `<div class="col-span-full flex items-center justify-center text-xs font-bold text-stone-400 py-6">此分類尚無照片，可將其他照片拖曳至此或雙擊分類標籤歸檔</div>`;
                 }
 
                 catPhotos.forEach(p => {
@@ -1221,6 +1268,7 @@
                     card.addEventListener('dragend', handlePhotoDragEnd);
 
                     const notesText = p.notes || "無備註說明 (雙擊此處編輯)";
+                    const currentCat = p.category || '素材與文件';
 
                     card.innerHTML = `
                         <div class="w-full ${imgHeight} overflow-hidden relative cursor-pointer" onclick="openLightbox('${p.id}')">
@@ -1230,10 +1278,11 @@
                                 <i class="fa-solid fa-trash"></i>
                             </button>
                         </div>
-                        <div class="p-3.5 bg-white dark:bg-stone-900 border-t border-stone-200 dark:border-stone-800 space-y-1">
-                            <div class="flex items-center justify-between text-[11px] text-amber-700 dark:text-amber-400 font-extrabold">
-                                <span>${p.category || '素材與文件'}</span>
-                                <span class="text-stone-400 font-medium"><i class="fa-solid fa-i-cursor mr-1"></i>雙擊備註修改</span>
+                        <div class="p-3.5 bg-white dark:bg-stone-900 border-t border-stone-200 dark:border-stone-800 space-y-1.5">
+                            <div class="flex items-center justify-between gap-2 text-[11px] text-amber-700 dark:text-amber-400 font-extrabold">
+                                <span id="categoryDisplay_${p.id}" class="cursor-pointer hover:underline px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/20" title="雙擊以選擇分類並自動歸檔" ondblclick="event.stopPropagation(); enableCategoryEdit('${p.id}')">${currentCat}</span>
+                                <select id="categorySelect_${p.id}" class="hidden text-xs font-bold px-2 py-0.5 bg-[#fcfaf7] dark:bg-stone-800 border border-amber-500 rounded-lg text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500" onchange="event.stopPropagation(); changePhotoCategory('${p.id}', this.value)" onblur="cancelCategoryEdit('${p.id}')" onkeydown="if(event.key==='Escape') cancelCategoryEdit('${p.id}')"></select>
+                                <span class="text-stone-400 font-medium text-[10px]"><i class="fa-solid fa-chevron-down mr-1"></i>雙擊改分類</span>
                             </div>
                             <div id="notesDisplay_${p.id}" class="text-xs text-stone-700 dark:text-stone-300 font-medium truncate cursor-pointer hover:text-amber-600 transition" title="點擊兩次以編輯備註" ondblclick="enableNotesEdit('${p.id}')">
                                 <i class="fa-regular fa-note-sticky mr-1.5 text-stone-400"></i>${notesText}
