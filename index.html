@@ -110,7 +110,7 @@
     </script>
 
     <!-- HEADER / NAVIGATION BAR -->
-    <header class="bg-[#f7f3eb] dark:bg-stone-900 border-b border-stone-300 dark:border-stone-800 sticky top-0 z-40 shadow-sm transition-colors">
+    <header class="bg-[#f7f3eb] dark:bg-stone-900 border-b border-stone-300 dark:border-stone-800 sticky top: 0 z-40 shadow-sm transition-colors">
         <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center h-16">
                 <div class="flex items-center space-x-3">
@@ -211,13 +211,9 @@
                 </div>
             </div>
 
-            <!-- MEDIA PLAYER MAIN LAYOUT (左欄：播放清單與分類管理 / 右欄：極大化影片放映區) -->
+            <!-- MEDIA PLAYER MAIN LAYOUT -->
             <div id="videoExportArea" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                
-                <!-- 左側欄 (5/12 比例)：播放清單(含下拉篩選) + 影音分類與拖曳管理 -->
                 <div class="lg:col-span-5 space-y-6">
-                    
-                    <!-- 播放清單（支援下拉選單篩選分類） -->
                     <div class="bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-800 rounded-2xl p-5 flex flex-col shadow-sm transition-colors space-y-3">
                         <div class="flex items-center justify-between border-b border-stone-200 dark:border-stone-800 pb-3">
                             <h3 class="font-extrabold text-stone-900 dark:text-white text-sm flex items-center gap-2">
@@ -226,7 +222,6 @@
                             <span class="text-xs font-bold text-stone-500 dark:text-stone-400" id="videoPlaylistCount">0 部</span>
                         </div>
 
-                        <!-- 下拉式分類篩選選單 -->
                         <div class="flex items-center gap-2 bg-[#f7f3eb] dark:bg-stone-800 p-2 rounded-xl border border-stone-300 dark:border-stone-700">
                             <label for="playlistCategoryFilter" class="text-xs font-extrabold text-stone-700 dark:text-stone-300 whitespace-nowrap flex items-center gap-1">
                                 <i class="fa-solid fa-filter text-blue-600"></i> 篩選分類:
@@ -236,11 +231,9 @@
                             </select>
                         </div>
 
-                        <!-- 播放清單列表容器 -->
                         <div class="space-y-2 overflow-y-auto max-h-[300px] custom-scrollbar pr-1" id="videoPlaylistContainer"></div>
                     </div>
 
-                    <!-- 影音分類排序與拖曳管理 -->
                     <div class="bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-800 rounded-2xl p-5 shadow-sm space-y-4 transition-colors">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-stone-200 dark:border-stone-800 pb-3 gap-2">
                             <h3 class="font-extrabold text-stone-900 dark:text-white text-sm flex items-center gap-2">
@@ -256,10 +249,8 @@
                         
                         <div id="videoCategorySections" class="space-y-5"></div>
                     </div>
-
                 </div>
 
-                <!-- 右側欄 (7/12 比例)：極大化影音播放畫面區 -->
                 <div class="lg:col-span-7 space-y-4 lg:sticky lg:top-24">
                     <div class="bg-black border border-stone-300 dark:border-stone-800 rounded-2xl overflow-hidden shadow-2xl relative aspect-video flex items-center justify-center ring-1 ring-stone-900/10">
                         <iframe id="ytVideoIframe" class="w-full h-full" src="" title="Media Player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
@@ -272,72 +263,103 @@
                         </div>
                     </div>
                 </div>
-
             </div>
         </div>
 
         <!-- ================= TAB 2: 照片記錄 ================= -->
         <div id="tabContent2" class="tab-panel hidden space-y-6">
             <!-- 照片記錄獨立工具列與標題 -->
-            <div class="bg-white dark:bg-stone-900 p-5 rounded-2xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border border-stone-300 dark:border-stone-800 shadow-sm transition-colors">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-amber-600 text-white flex items-center justify-center shadow-md">
-                        <i class="fa-solid fa-folder-tree text-lg"></i>
+            <div class="bg-white dark:bg-stone-900 p-5 rounded-2xl flex flex-col gap-4 border border-stone-300 dark:border-stone-800 shadow-sm transition-colors">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-amber-600 text-white flex items-center justify-center shadow-md">
+                            <i class="fa-solid fa-folder-tree text-lg"></i>
+                        </div>
+                        <div>
+                            <h2 class="font-extrabold text-stone-900 dark:text-white text-base">照片記錄</h2>
+                            <p class="text-xs text-stone-600 dark:text-stone-400 font-medium">更新 GitHub 圖片不會覆蓋既有照片｜已分類照片自動上鎖，需手動解鎖才可修改分類</p>
+                        </div>
                     </div>
-                    <div>
-                        <h2 class="font-extrabold text-stone-900 dark:text-white text-base">照片記錄</h2>
-                        <p class="text-xs text-stone-600 dark:text-stone-400 font-medium">同步 GitHub (`main` 分支：image、image-01、image-02、image-03)｜雙擊照片分類可下拉選單自動歸檔</p>
+
+                    <!-- 獨立匯入匯出與操作按鈕 -->
+                    <div class="flex items-center gap-2 flex-wrap text-xs">
+                        <!-- 分類下拉選單 -->
+                        <div class="flex items-center gap-1.5 bg-[#f7f3eb] dark:bg-stone-800 px-2.5 py-1.5 rounded-xl border border-stone-300 dark:border-stone-700">
+                            <label for="photoCategoryFilter" class="font-extrabold text-stone-700 dark:text-stone-300 whitespace-nowrap flex items-center gap-1">
+                                <i class="fa-solid fa-filter text-amber-600"></i> 分類:
+                            </label>
+                            <select id="photoCategoryFilter" onchange="onPhotoCategoryFilterChange()" class="text-xs font-bold p-1 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 text-stone-900 dark:text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                <option value="ALL">全部分類</option>
+                            </select>
+                        </div>
+
+                        <button onclick="loadPhotosFromGithub()" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-2 rounded-xl font-bold transition flex items-center space-x-1.5 shadow">
+                            <i class="fa-solid fa-rotate-right"></i>
+                            <span>更新 GitHub 圖片</span>
+                        </button>
+
+                        <div class="flex bg-[#f7f3eb] dark:bg-stone-800 p-1 rounded-xl border border-stone-300 dark:border-stone-700 font-bold mr-1">
+                            <button onclick="setPhotoSize('small')" id="sizeBtnSmall" class="px-2.5 py-1 rounded-lg transition text-stone-600 dark:text-stone-400">小</button>
+                            <button onclick="setPhotoSize('medium')" id="sizeBtnMedium" class="px-2.5 py-1 rounded-lg transition bg-white dark:bg-stone-900 text-amber-700 dark:text-amber-400 shadow">中</button>
+                            <button onclick="setPhotoSize('large')" id="sizeBtnLarge" class="px-2.5 py-1 rounded-lg transition text-stone-600 dark:text-stone-400">大</button>
+                        </div>
+
+                        <label class="cursor-pointer bg-[#f7f3eb] hover:bg-[#efe6d5] dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-700 font-bold transition flex items-center space-x-1.5 shadow-sm">
+                            <i class="fa-solid fa-file-excel text-emerald-600"></i>
+                            <span>匯入 EXCEL</span>
+                            <input type="file" accept=".xlsx, .xls" onchange="importPhotoExcel(event)" class="hidden">
+                        </label>
+                        <button onclick="exportPhotoExcel()" class="bg-[#f7f3eb] hover:bg-[#efe6d5] dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-700 font-bold transition flex items-center space-x-1.5 shadow-sm">
+                            <i class="fa-solid fa-file-export text-emerald-600"></i>
+                            <span>匯出 EXCEL</span>
+                        </button>
+                        <button onclick="exportPhotoPNG()" class="bg-[#f7f3eb] hover:bg-[#efe6d5] dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-700 font-bold transition flex items-center space-x-1.5 shadow-sm">
+                            <i class="fa-solid fa-file-image text-amber-600"></i>
+                            <span>PNG</span>
+                        </button>
+                        <button onclick="exportPhotoPDF()" class="bg-[#f7f3eb] hover:bg-[#efe6d5] dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-700 font-bold transition flex items-center space-x-1.5 shadow-sm">
+                            <i class="fa-solid fa-file-pdf text-rose-600"></i>
+                            <span>PDF</span>
+                        </button>
+
+                        <button onclick="openPhotoModal()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl shadow transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-plus"></i> 新增照片
+                        </button>
                     </div>
                 </div>
 
-                <!-- 獨立匯入匯出與操作按鈕 -->
-                <div class="flex items-center gap-2 flex-wrap text-xs">
-                    <!-- 分類下拉選單 -->
-                    <div class="flex items-center gap-1.5 bg-[#f7f3eb] dark:bg-stone-800 px-2.5 py-1.5 rounded-xl border border-stone-300 dark:border-stone-700">
-                        <label for="photoCategoryFilter" class="font-extrabold text-stone-700 dark:text-stone-300 whitespace-nowrap flex items-center gap-1">
-                            <i class="fa-solid fa-filter text-amber-600"></i> 分類:
-                        </label>
-                        <select id="photoCategoryFilter" onchange="onPhotoCategoryFilterChange()" class="text-xs font-bold p-1 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 text-stone-900 dark:text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500">
-                            <option value="ALL">全部分類</option>
+                <!-- 多選快速分類與批次操作列 -->
+                <div id="photoBatchActionBar" class="hidden bg-amber-50/90 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800/70 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div class="flex items-center gap-2 font-extrabold text-amber-900 dark:text-amber-300">
+                        <i class="fa-solid fa-check-double"></i>
+                        <span>已多選 <span id="selectedPhotoCount">0</span> 張照片</span>
+                        <button onclick="clearPhotoSelection()" class="ml-2 px-2 py-0.5 bg-white dark:bg-stone-800 text-stone-600 dark:text-stone-300 border border-stone-300 dark:border-stone-700 rounded-lg font-bold hover:bg-stone-100 transition">
+                            取消全選
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <select id="batchQuickCategorySelect" class="text-xs font-bold px-2.5 py-1.5 bg-white dark:bg-stone-900 border border-amber-400 dark:border-amber-700 text-stone-900 dark:text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            <option value="旅遊與出遊">旅遊與出遊</option>
+                            <option value="家人與日常">家人與日常</option>
+                            <option value="興趣與收藏">興趣與收藏</option>
+                            <option value="美食與探店">美食與探店</option>
+                            <option value="實用與備忘錄">實用與備忘錄</option>
+                            <option value="專案／客戶別">專案／客戶別</option>
+                            <option value="階段／流程別">階段／流程別</option>
+                            <option value="會議與活動">會議與活動</option>
+                            <option value="素材與文件">素材與文件</option>
                         </select>
+                        <button onclick="batchQuickCategorizePhotos()" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg shadow transition flex items-center gap-1">
+                            <i class="fa-solid fa-bolt"></i> 快速分類並上鎖
+                        </button>
+                        <button onclick="batchUnlockPhotos()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg shadow transition flex items-center gap-1">
+                            <i class="fa-solid fa-lock-open"></i> 批次解鎖
+                        </button>
+                        <button id="batchDeletePhotoBtn" onclick="batchDeletePhoto()" class="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-lg shadow transition flex items-center gap-1">
+                            <i class="fa-solid fa-trash-can"></i> 刪除選取
+                        </button>
                     </div>
-
-                    <button onclick="loadPhotosFromGithub()" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-2 rounded-xl font-bold transition flex items-center space-x-1.5 shadow">
-                        <i class="fa-solid fa-rotate-right"></i>
-                        <span>同步 GitHub 照片</span>
-                    </button>
-
-                    <div class="flex bg-[#f7f3eb] dark:bg-stone-800 p-1 rounded-xl border border-stone-300 dark:border-stone-700 font-bold mr-1">
-                        <button onclick="setPhotoSize('small')" id="sizeBtnSmall" class="px-2.5 py-1 rounded-lg transition text-stone-600 dark:text-stone-400">小</button>
-                        <button onclick="setPhotoSize('medium')" id="sizeBtnMedium" class="px-2.5 py-1 rounded-lg transition bg-white dark:bg-stone-900 text-amber-700 dark:text-amber-400 shadow">中</button>
-                        <button onclick="setPhotoSize('large')" id="sizeBtnLarge" class="px-2.5 py-1 rounded-lg transition text-stone-600 dark:text-stone-400">大</button>
-                    </div>
-
-                    <label class="cursor-pointer bg-[#f7f3eb] hover:bg-[#efe6d5] dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-700 font-bold transition flex items-center space-x-1.5 shadow-sm">
-                        <i class="fa-solid fa-file-excel text-emerald-600"></i>
-                        <span>匯入 EXCEL</span>
-                        <input type="file" accept=".xlsx, .xls" onchange="importPhotoExcel(event)" class="hidden">
-                    </label>
-                    <button onclick="exportPhotoExcel()" class="bg-[#f7f3eb] hover:bg-[#efe6d5] dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-700 font-bold transition flex items-center space-x-1.5 shadow-sm">
-                        <i class="fa-solid fa-file-export text-emerald-600"></i>
-                        <span>匯出 EXCEL</span>
-                    </button>
-                    <button onclick="exportPhotoPNG()" class="bg-[#f7f3eb] hover:bg-[#efe6d5] dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-700 font-bold transition flex items-center space-x-1.5 shadow-sm">
-                        <i class="fa-solid fa-file-image text-amber-600"></i>
-                        <span>PNG</span>
-                    </button>
-                    <button onclick="exportPhotoPDF()" class="bg-[#f7f3eb] hover:bg-[#efe6d5] dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-700 font-bold transition flex items-center space-x-1.5 shadow-sm">
-                        <i class="fa-solid fa-file-pdf text-rose-600"></i>
-                        <span>PDF</span>
-                    </button>
-
-                    <button id="batchDeletePhotoBtn" onclick="batchDeletePhoto()" class="hidden px-3 py-2 bg-rose-50 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400 hover:bg-rose-600 hover:text-white border border-rose-300 dark:border-rose-800 font-bold rounded-xl transition flex items-center gap-1.5">
-                        <i class="fa-solid fa-trash-can"></i> 刪除選取 (<span id="selectedPhotoCount">0</span>)
-                    </button>
-
-                    <button onclick="openPhotoModal()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl shadow transition flex items-center gap-1.5">
-                        <i class="fa-solid fa-plus"></i> 新增照片
-                    </button>
                 </div>
             </div>
 
@@ -353,7 +375,7 @@
         <p>MediaBox Pro © 2026 多媒體影音與照片記錄管理系統</p>
     </footer>
 
-    <!-- AUTH MODAL (僅保留登入功能) -->
+    <!-- AUTH MODAL -->
     <div id="authModal" class="fixed inset-0 bg-stone-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
             <div class="flex justify-between items-center border-b border-stone-200 dark:border-stone-800 pb-3">
@@ -412,7 +434,7 @@
             </div>
             <div class="grid grid-cols-1 gap-3">
                 <div>
-                    <label class="text-xs font-bold text-stone-700 dark:text-stone-300">相片分類 *</label>
+                    <label class="text-xs font-bold text-stone-700 dark:text-stone-300">相片分類 *（儲存後將自動上鎖）</label>
                     <select id="pFormCategory" class="w-full text-xs p-2.5 bg-[#fcfaf7] dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-stone-900 dark:text-white rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
                         <option value="旅遊與出遊">旅遊與出遊</option>
                         <option value="家人與日常">家人與日常</option>
@@ -460,6 +482,7 @@
         let selectedPhotoCategory = 'ALL';
 
         const PHOTO_CATEGORIES = [
+            '未分類',
             '旅遊與出遊',
             '家人與日常',
             '興趣與收藏',
@@ -491,6 +514,18 @@
 
         let currentPlayingVideoId = null;
 
+        function normalizePhotoItem(p) {
+            const cat = p.category || '未分類';
+            const hasExplicitLock = typeof p.locked === 'boolean';
+            return {
+                ...p,
+                category: cat,
+                locked: hasExplicitLock ? p.locked : (cat !== '未分類')
+            };
+        }
+
+        photoList = photoList.map(normalizePhotoItem);
+
         window.addEventListener('DOMContentLoaded', () => {
             const savedDarkMode = localStorage.getItem('mediaBox_darkMode');
             if (savedDarkMode === 'dark') {
@@ -506,6 +541,7 @@
             populateVideoPlaylist();
             
             populatePhotoCategoryFilter();
+            populateBatchQuickCategorySelect();
             renderPhotoGallery();
             if (photoList.length === 0) {
                 loadPhotosFromGithub(true);
@@ -583,12 +619,13 @@
                 if (snapshot.exists()) {
                     const data = snapshot.val();
                     if (data.videoList !== undefined) videoList = data.videoList;
-                    if (data.photoList !== undefined) photoList = data.photoList;
+                    if (data.photoList !== undefined) photoList = data.photoList.map(normalizePhotoItem);
 
                     renderVideoSections();
                     populateVideoCategoryFilter();
                     populateVideoPlaylist();
                     populatePhotoCategoryFilter();
+                    populateBatchQuickCategorySelect();
                     renderPhotoGallery();
                 }
             });
@@ -986,15 +1023,16 @@
         }
 
         const GITHUB_PHOTO_FOLDERS = [
-            { folder: 'image', defaultCategory: '素材與文件', priority: 0 },
-            { folder: 'image-01', defaultCategory: '旅遊與出遊', priority: 1 },
-            { folder: 'image-02', defaultCategory: '家人與日常', priority: 2 },
-            { folder: 'image-03', defaultCategory: '興趣與收藏', priority: 3 }
+            { folder: 'image', defaultCategory: '未分類', priority: 0 },
+            { folder: 'image-01', defaultCategory: '未分類', priority: 1 },
+            { folder: 'image-02', defaultCategory: '未分類', priority: 2 },
+            { folder: 'image-03', defaultCategory: '未分類', priority: 3 }
         ];
 
         let lastGithubSyncAt = 0;
         let cachedGithubTreeItems = null;
 
+        // 更新 GitHub 圖片：僅新增尚未存在的圖片，絕不覆蓋既有／已上傳圖片
         async function loadPhotosFromGithub(isInitial = false) {
             const ownerRepo = 'jacky1903002/mediabox';
             const branch = 'main';
@@ -1062,46 +1100,53 @@
                 });
 
                 const uniqueByFileName = new Map();
-                let duplicateRemovedCount = 0;
-
                 const sortedCandidates = [...allCandidates].sort((a, b) => a.priority - b.priority || a.idx - b.idx);
                 sortedCandidates.forEach(candidate => {
                     const key = candidate.fileName.toLowerCase();
                     if (!uniqueByFileName.has(key)) {
                         uniqueByFileName.set(key, candidate);
-                    } else {
-                        duplicateRemovedCount++;
                     }
                 });
 
-                const dedupedCandidates = Array.from(uniqueByFileName.values());
-                photoList = dedupedCandidates.map((item, idx) => {
+                // 保留所有現有圖片（含已上傳／手動新增／已分類／已上鎖圖片），只加入不存在的新圖片
+                const existingNormalized = photoList.map(normalizePhotoItem);
+                let addedCount = 0;
+
+                Array.from(uniqueByFileName.values()).forEach((item, idx) => {
                     const uniqueKey = `${item.folder}/${item.fileName}`;
-                    const existing = photoList.find(
+                    const alreadyExists = existingNormalized.some(
                         p =>
                             p.url === item.rawUrl ||
                             p.fileName === uniqueKey ||
-                            (p.fileName && p.fileName.split('/').pop().toLowerCase() === item.fileName.toLowerCase())
+                            (p.fileName && p.fileName.split('/').pop().toLowerCase() === item.fileName.toLowerCase()) ||
+                            (p.url && p.url.split('/').pop().toLowerCase() === encodeURIComponent(item.fileName).toLowerCase())
                     );
-                    return {
-                        id: existing ? existing.id : `p_${item.folder}_${idx}_${Date.now()}`,
-                        category: existing ? existing.category : item.defaultCategory,
-                        fileName: uniqueKey,
-                        url: item.rawUrl,
-                        notes: existing ? existing.notes : generateNotesFromFileName(item.fileName)
-                    };
+
+                    if (!alreadyExists) {
+                        const initCat = item.defaultCategory || '未分類';
+                        existingNormalized.push({
+                            id: `p_${item.folder}_${idx}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                            category: initCat,
+                            fileName: uniqueKey,
+                            url: item.rawUrl,
+                            notes: generateNotesFromFileName(item.fileName),
+                            locked: initCat !== '未分類'
+                        });
+                        addedCount++;
+                    }
                 });
 
+                photoList = existingNormalized;
                 saveData();
                 populatePhotoCategoryFilter();
+                populateBatchQuickCategorySelect();
                 renderPhotoGallery();
 
                 if (!isInitial) {
                     const summary = Object.entries(folderCounts)
                         .map(([f, c]) => `${f}: ${c} 張`)
                         .join('、');
-                    const dupMsg = duplicateRemovedCount > 0 ? `，已去除 ${duplicateRemovedCount} 張重複檔名（保留最舊）` : '';
-                    alert(`同步完成，共 ${photoList.length} 張（${summary}${dupMsg}）`);
+                    alert(`GitHub 更新完成！新增 ${addedCount} 張圖片，目前共 ${photoList.length} 張（已保留既有圖片不被覆蓋；GitHub 資料夾分布：${summary}）`);
                 }
             } catch (err) {
                 console.error("載入 GitHub 照片失敗:", err);
@@ -1110,7 +1155,7 @@
         }
 
         function getAllPhotoCategories() {
-            const existingCats = photoList.map(p => p.category || '素材與文件');
+            const existingCats = photoList.map(p => p.category || '未分類');
             return [...new Set([...PHOTO_CATEGORIES, ...existingCats])];
         }
 
@@ -1125,11 +1170,23 @@
 
             let html = `<option value="ALL">全部分類 (${photoList.length})</option>`;
             categories.forEach(cat => {
-                const count = photoList.filter(p => (p.category || '素材與文件') === cat).length;
+                const count = photoList.filter(p => (p.category || '未分類') === cat).length;
                 html += `<option value="${cat}" ${selectedPhotoCategory === cat ? 'selected' : ''}>${cat} (${count})</option>`;
             });
 
             filter.innerHTML = html;
+        }
+
+        function populateBatchQuickCategorySelect() {
+            const select = document.getElementById('batchQuickCategorySelect');
+            if (!select) return;
+            const currentVal = select.value;
+            const categories = getAllPhotoCategories().filter(c => c !== '未分類');
+            const finalCats = categories.length > 0 ? categories : getAllPhotoCategories();
+            select.innerHTML = finalCats.map(cat => `<option value="${cat}">${cat}</option>`).join('');
+            if (currentVal && finalCats.includes(currentVal)) {
+                select.value = currentVal;
+            }
         }
 
         function onPhotoCategoryFilterChange() {
@@ -1148,17 +1205,31 @@
             renderPhotoGallery();
         }
 
-        // 雙擊分類標籤開啟下拉選單
+        // 手動切換單張照片鎖定狀態
+        function togglePhotoLock(photoId) {
+            const photo = photoList.find(p => p.id === photoId);
+            if (!photo) return;
+            photo.locked = !photo.locked;
+            saveData();
+            renderPhotoGallery();
+        }
+
+        // 雙擊分類標籤開啟下拉選單（已上鎖則禁止覆蓋）
         function enableCategoryEdit(photoId) {
             const photo = photoList.find(p => p.id === photoId);
             if (!photo) return;
+
+            if (photo.locked) {
+                alert("此照片分類已自動上鎖，無法被覆蓋！請先點擊卡片上的「解鎖」圖示再變更分類。");
+                return;
+            }
 
             const displayEl = document.getElementById(`categoryDisplay_${photoId}`);
             const selectEl = document.getElementById(`categorySelect_${photoId}`);
             if (!displayEl || !selectEl) return;
 
             const categories = getAllPhotoCategories();
-            const currentCat = photo.category || '素材與文件';
+            const currentCat = photo.category || '未分類';
 
             selectEl.innerHTML = categories
                 .map(cat => `<option value="${cat}" ${cat === currentCat ? 'selected' : ''}>${cat}</option>`)
@@ -1178,7 +1249,7 @@
             }
         }
 
-        // 選取分類後立即自動歸檔
+        // 選取分類後立即歸檔並自動上鎖
         function changePhotoCategory(photoId, newCategory) {
             const photo = photoList.find(p => p.id === photoId);
             if (!photo || !newCategory) {
@@ -1186,14 +1257,78 @@
                 return;
             }
 
-            if (photo.category !== newCategory) {
-                photo.category = newCategory;
-                saveData();
-                populatePhotoCategoryFilter();
-                renderPhotoGallery();
-            } else {
+            if (photo.locked) {
+                alert("此照片已上鎖，無法覆蓋分類！");
                 cancelCategoryEdit(photoId);
+                return;
             }
+
+            photo.category = newCategory;
+            if (newCategory !== '未分類') {
+                photo.locked = true;
+            }
+            saveData();
+            populatePhotoCategoryFilter();
+            populateBatchQuickCategorySelect();
+            renderPhotoGallery();
+        }
+
+        // 多選快速分類（已上鎖圖片自動跳過，未上鎖圖片分類後自動上鎖）
+        function batchQuickCategorizePhotos() {
+            if (selectedPhotoIds.length === 0) {
+                alert("請先勾選要分類的照片");
+                return;
+            }
+            const targetCat = document.getElementById('batchQuickCategorySelect').value;
+            if (!targetCat) return;
+
+            let updatedCount = 0;
+            let lockedSkippedCount = 0;
+
+            photoList.forEach(p => {
+                if (selectedPhotoIds.includes(p.id)) {
+                    if (p.locked) {
+                        lockedSkippedCount++;
+                    } else {
+                        p.category = targetCat;
+                        if (targetCat !== '未分類') {
+                            p.locked = true;
+                        }
+                        updatedCount++;
+                    }
+                }
+            });
+
+            saveData();
+            populatePhotoCategoryFilter();
+            populateBatchQuickCategorySelect();
+            renderPhotoGallery();
+
+            const msg = [`已完成 ${updatedCount} 張照片分類（並自動上鎖）`];
+            if (lockedSkippedCount > 0) {
+                msg.push(`略過 ${lockedSkippedCount} 張已上鎖照片（需先手動解鎖才能覆蓋）`);
+            }
+            alert(msg.join('；'));
+        }
+
+        // 批次手動解鎖多選照片
+        function batchUnlockPhotos() {
+            if (selectedPhotoIds.length === 0) return;
+            let unlockedCount = 0;
+            photoList.forEach(p => {
+                if (selectedPhotoIds.includes(p.id) && p.locked) {
+                    p.locked = false;
+                    unlockedCount++;
+                }
+            });
+            saveData();
+            renderPhotoGallery();
+            alert(`已解鎖 ${unlockedCount} 張照片，現在可進行分類調整。`);
+        }
+
+        function clearPhotoSelection() {
+            selectedPhotoIds = [];
+            renderPhotoGallery();
         }
 
         function renderPhotoGallery() {
@@ -1209,11 +1344,12 @@
             if (photoList.length === 0 && selectedPhotoCategory === 'ALL') {
                 container.innerHTML = `
                     <div class="p-8 text-center text-xs font-bold text-stone-500 bg-white dark:bg-stone-900 rounded-2xl border border-stone-300 dark:border-stone-800 space-y-3">
-                        <p>目前尚無照片項目，請點擊上方「同步 GitHub 照片」或「新增照片」</p>
+                        <p>目前尚無照片項目，請點擊上方「更新 GitHub 圖片」或「新增照片」</p>
                         <button onclick="loadPhotosFromGithub()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl transition">
-                            <i class="fa-solid fa-rotate-right mr-1"></i> 從 GitHub 讀取圖片
+                            <i class="fa-solid fa-rotate-right mr-1"></i> 更新 GitHub 圖片
                         </button>
                     </div>`;
+                updatePhotoBatchBtnUI();
                 return;
             }
 
@@ -1221,7 +1357,7 @@
                 const sec = document.createElement('div');
                 sec.className = "bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-800 rounded-2xl p-6 shadow-sm space-y-4 transition-colors";
                 
-                const catPhotos = photoList.filter(p => (p.category || '素材與文件') === cat);
+                const catPhotos = photoList.filter(p => (p.category || '未分類') === cat);
 
                 sec.innerHTML = `
                     <div class="flex items-center justify-between border-b border-stone-200 dark:border-stone-800 pb-3">
@@ -1229,7 +1365,7 @@
                             <i class="fa-solid fa-folder-open text-amber-600"></i> ${cat}
                             <span class="text-xs font-bold text-stone-500 dark:text-stone-400">(${catPhotos.length} 張照片)</span>
                         </h3>
-                        <span class="text-[11px] font-bold text-stone-500 dark:text-stone-400"><i class="fa-solid fa-arrows-up-down-left-right mr-1"></i> 可拖曳排序/跨區</span>
+                        <span class="text-[11px] font-bold text-stone-500 dark:text-stone-400"><i class="fa-solid fa-arrows-up-down-left-right mr-1"></i> 未上鎖照片可拖曳跨區分類</span>
                     </div>
                     <div id="photoDropzone_${encodeURIComponent(cat)}" class="photo-grid-dropzone grid gap-6 transition-all min-h-[120px] p-2 rounded-xl border-2 border-dashed border-stone-200 dark:border-stone-800" data-category="${cat}"></div>
                 `;
@@ -1250,15 +1386,16 @@
                 grid.addEventListener('drop', (e) => handlePhotoDrop(e, cat));
 
                 if (catPhotos.length === 0) {
-                    grid.innerHTML = `<div class="col-span-full flex items-center justify-center text-xs font-bold text-stone-400 py-6">此分類尚無照片，可將其他照片拖曳至此或雙擊分類標籤歸檔</div>`;
+                    grid.innerHTML = `<div class="col-span-full flex items-center justify-center text-xs font-bold text-stone-400 py-6">此分類尚無照片，可勾選多張照片快速分類或拖曳未上鎖照片至此</div>`;
                 }
 
                 catPhotos.forEach(p => {
                     const isChecked = selectedPhotoIds.includes(p.id);
+                    const isLocked = !!p.locked;
                     const card = document.createElement('div');
-                    card.draggable = true;
+                    card.draggable = !isLocked;
                     card.dataset.photoId = p.id;
-                    card.className = `photo-card bg-[#fcfaf7] dark:bg-stone-800 border rounded-2xl overflow-hidden flex flex-col group relative transition shadow-sm cursor-grab active:cursor-grabbing ${isChecked ? 'border-amber-600 ring-2 ring-amber-500/40' : 'border-stone-300 dark:border-stone-700'}`;
+                    card.className = `photo-card bg-[#fcfaf7] dark:bg-stone-800 border rounded-2xl overflow-hidden flex flex-col group relative transition shadow-sm ${isLocked ? 'cursor-default' : 'cursor-grab active:cursor-grabbing'} ${isChecked ? 'border-amber-600 ring-2 ring-amber-500/40' : 'border-stone-300 dark:border-stone-700'}`;
                     
                     let imgHeight = "h-56";
                     if (currentPhotoSize === 'small') imgHeight = "h-36";
@@ -1268,21 +1405,26 @@
                     card.addEventListener('dragend', handlePhotoDragEnd);
 
                     const notesText = p.notes || "無備註說明 (雙擊此處編輯)";
-                    const currentCat = p.category || '素材與文件';
+                    const currentCat = p.category || '未分類';
 
                     card.innerHTML = `
                         <div class="w-full ${imgHeight} overflow-hidden relative cursor-pointer" onclick="openLightbox('${p.id}')">
                             <img src="${p.url}" alt="Photo" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" onerror="this.onerror=null;this.src='https://placehold.co/600x400/efe6d5/2d2319?text=Image+Load+Error'">
-                            <input type="checkbox" ${isChecked ? 'checked' : ''} onclick="event.stopPropagation()" onchange="togglePhotoSelection('${p.id}')" class="absolute top-3 left-3 w-5 h-5 accent-amber-600 cursor-pointer shadow-md z-10 rounded">
+                            <input type="checkbox" ${isChecked ? 'checked' : ''} onclick="event.stopPropagation()" onchange="togglePhotoSelection('${p.id}')" class="absolute top-3 left-3 w-5 h-5 accent-amber-600 cursor-pointer shadow-md z-10 rounded" title="勾選以進行多選快速分類">
                             <button onclick="event.stopPropagation(); deleteSinglePhoto('${p.id}')" class="absolute top-2 right-2 w-8 h-8 bg-rose-600/90 hover:bg-rose-600 text-white rounded-full flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition shadow z-10" title="刪除照片">
                                 <i class="fa-solid fa-trash"></i>
                             </button>
                         </div>
                         <div class="p-3.5 bg-white dark:bg-stone-900 border-t border-stone-200 dark:border-stone-800 space-y-1.5">
-                            <div class="flex items-center justify-between gap-2 text-[11px] text-amber-700 dark:text-amber-400 font-extrabold">
-                                <span id="categoryDisplay_${p.id}" class="cursor-pointer hover:underline px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/20" title="雙擊以選擇分類並自動歸檔" ondblclick="event.stopPropagation(); enableCategoryEdit('${p.id}')">${currentCat}</span>
-                                <select id="categorySelect_${p.id}" class="hidden text-xs font-bold px-2 py-0.5 bg-[#fcfaf7] dark:bg-stone-800 border border-amber-500 rounded-lg text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500" onchange="event.stopPropagation(); changePhotoCategory('${p.id}', this.value)" onblur="cancelCategoryEdit('${p.id}')" onkeydown="if(event.key==='Escape') cancelCategoryEdit('${p.id}')"></select>
-                                <span class="text-stone-400 font-medium text-[10px]"><i class="fa-solid fa-chevron-down mr-1"></i>雙擊改分類</span>
+                            <div class="flex items-center justify-between gap-1.5 text-[11px] font-extrabold">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span id="categoryDisplay_${p.id}" class="${isLocked ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20 cursor-not-allowed' : 'text-amber-700 dark:text-amber-400 bg-amber-500/10 border-amber-500/20 cursor-pointer hover:underline'} px-1.5 py-0.5 rounded border" title="${isLocked ? '已上鎖，需先手動解鎖才能修改分類' : '雙擊以選擇分類並自動上鎖'}" ondblclick="event.stopPropagation(); enableCategoryEdit('${p.id}')">${currentCat}</span>
+                                    <select id="categorySelect_${p.id}" class="hidden text-xs font-bold px-2 py-0.5 bg-[#fcfaf7] dark:bg-stone-800 border border-amber-500 rounded-lg text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500" onchange="event.stopPropagation(); changePhotoCategory('${p.id}', this.value)" onblur="cancelCategoryEdit('${p.id}')" onkeydown="if(event.key==='Escape') cancelCategoryEdit('${p.id}')"></select>
+                                </div>
+                                <button onclick="event.stopPropagation(); togglePhotoLock('${p.id}')" class="px-2 py-0.5 rounded-lg border text-[10px] font-bold flex items-center gap-1 transition ${isLocked ? 'bg-amber-100 text-amber-800 border-amber-300 hover:bg-amber-200 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-700' : 'bg-stone-100 text-stone-600 border-stone-300 hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700'}" title="${isLocked ? '點擊手動解鎖分類' : '點擊手動上鎖分類'}">
+                                    <i class="fa-solid ${isLocked ? 'fa-lock text-amber-600' : 'fa-lock-open text-stone-400'}"></i>
+                                    <span>${isLocked ? '已上鎖' : '未上鎖'}</span>
+                                </button>
                             </div>
                             <div id="notesDisplay_${p.id}" class="text-xs text-stone-700 dark:text-stone-300 font-medium truncate cursor-pointer hover:text-amber-600 transition" title="點擊兩次以編輯備註" ondblclick="enableNotesEdit('${p.id}')">
                                 <i class="fa-regular fa-note-sticky mr-1.5 text-stone-400"></i>${notesText}
@@ -1324,6 +1466,12 @@
         let draggedPhotoId = null;
 
         function handlePhotoDragStart(e, id) {
+            const photo = photoList.find(p => p.id === id);
+            if (photo && photo.locked) {
+                e.preventDefault();
+                alert("此照片分類已自動上鎖，無法拖曳覆蓋！請先手動解鎖。");
+                return;
+            }
             draggedPhotoId = id;
             e.dataTransfer.setData('text/plain', id);
             e.target.classList.add('card-dragging');
@@ -1351,11 +1499,21 @@
 
             const photo = photoList.find(p => p.id === draggedPhotoId);
             if (photo) {
+                if (photo.locked) {
+                    alert("此照片分類已上鎖，無法被覆蓋！");
+                    draggedPhotoId = null;
+                    return;
+                }
                 photo.category = targetCat;
+                if (targetCat !== '未分類') {
+                    photo.locked = true;
+                }
                 saveData();
                 populatePhotoCategoryFilter();
+                populateBatchQuickCategorySelect();
                 renderPhotoGallery();
             }
+            draggedPhotoId = null;
         }
 
         function openLightbox(photoId) {
@@ -1363,7 +1521,7 @@
             if (!photo) return;
 
             document.getElementById('lbImage').src = photo.url;
-            document.getElementById('lbCategory').innerText = `分類: ${photo.category || '素材與文件'}`;
+            document.getElementById('lbCategory').innerText = `分類: ${photo.category || '未分類'} ${photo.locked ? '(已上鎖)' : '(未上鎖)'}`;
             document.getElementById('lbNotes').innerText = photo.notes ? `備註: ${photo.notes}` : '無備註說明';
             document.getElementById('lightboxModal').classList.remove('hidden');
         }
@@ -1382,14 +1540,14 @@
         }
 
         function updatePhotoBatchBtnUI() {
-            const btn = document.getElementById('batchDeletePhotoBtn');
+            const bar = document.getElementById('photoBatchActionBar');
             const countSpan = document.getElementById('selectedPhotoCount');
 
             if (selectedPhotoIds.length > 0) {
-                btn.classList.remove('hidden');
+                bar.classList.remove('hidden');
                 countSpan.innerText = selectedPhotoIds.length;
             } else {
-                btn.classList.add('hidden');
+                bar.classList.add('hidden');
             }
         }
 
@@ -1399,6 +1557,7 @@
                 photoList = photoList.filter(p => !selectedPhotoIds.includes(p.id));
                 selectedPhotoIds = [];
                 populatePhotoCategoryFilter();
+                populateBatchQuickCategorySelect();
                 renderPhotoGallery();
                 saveData();
             }
@@ -1409,6 +1568,7 @@
                 photoList = photoList.filter(p => p.id !== id);
                 selectedPhotoIds = selectedPhotoIds.filter(x => x !== id);
                 populatePhotoCategoryFilter();
+                populateBatchQuickCategorySelect();
                 renderPhotoGallery();
                 saveData();
             }
@@ -1418,7 +1578,7 @@
         function closePhotoModal() { document.getElementById('photoModal').classList.add('hidden'); }
 
         function savePhotoItem() {
-            const category = document.getElementById('pFormCategory').value.trim() || '素材與文件';
+            const category = document.getElementById('pFormCategory').value.trim() || '未分類';
             const url = document.getElementById('pFormUrl').value.trim();
             if (!url) { alert("請填寫圖片網址"); return; }
 
@@ -1426,11 +1586,13 @@
                 id: 'p_' + Date.now(),
                 category,
                 url,
-                notes: '雙擊此處編輯備註內容'
+                notes: '雙擊此處編輯備註內容',
+                locked: category !== '未分類'
             });
 
             closePhotoModal();
             populatePhotoCategoryFilter();
+            populateBatchQuickCategorySelect();
             renderPhotoGallery();
             saveData();
         }
@@ -1451,16 +1613,25 @@
                 if (workbook.SheetNames.length > 0) {
                     const imported = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
                     if (imported.length > 0) {
-                        photoList = imported.map((item, index) => ({
-                            id: item.id || ('p_' + Date.now() + '_' + index),
-                            category: item.category || '素材與文件',
-                            url: item.url || '',
-                            notes: item.notes || '雙擊此處編輯備註內容'
-                        }));
+                        imported.forEach((item, index) => {
+                            const cat = item.category || '未分類';
+                            const rawUrl = item.url || '';
+                            const exists = photoList.some(p => p.url && rawUrl && p.url === rawUrl);
+                            if (!exists) {
+                                photoList.push({
+                                    id: item.id || ('p_' + Date.now() + '_' + index),
+                                    category: cat,
+                                    url: rawUrl,
+                                    notes: item.notes || '雙擊此處編輯備註內容',
+                                    locked: typeof item.locked === 'boolean' ? item.locked : (cat !== '未分類')
+                                });
+                            }
+                        });
                         populatePhotoCategoryFilter();
+                        populateBatchQuickCategorySelect();
                         renderPhotoGallery();
                         saveData();
-                        alert("照片紀錄匯入成功！");
+                        alert("照片紀錄匯入完成（已保留既有照片不被覆蓋）！");
                     }
                 }
             };
