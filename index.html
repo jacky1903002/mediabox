@@ -286,7 +286,7 @@
                     </div>
                     <div>
                         <h2 class="font-extrabold text-stone-900 dark:text-white text-base">照片記錄</h2>
-                        <p class="text-xs text-stone-600 dark:text-stone-400 font-medium">同步 GitHub (`image`、`image-01`、`image-02`、`image-03`) 並自動保留最舊重複檔名</p>
+                        <p class="text-xs text-stone-600 dark:text-stone-400 font-medium">同步 GitHub (`main` 分支：image、image-01、image-02、image-03) 並自動保留最舊重複檔名</p>
                     </div>
                 </div>
 
@@ -993,39 +993,6 @@
             { folder: 'image-03', defaultCategory: '興趣與收藏', priority: 3 }
         ];
 
-        async function getFileOldestTimestamp(ownerRepo, branch, folder, fileName) {
-            try {
-                const commitsUrl = `https://api.github.com/repos/${ownerRepo}/commits?sha=${branch}&path=${encodeURIComponent(`${folder}/${fileName}`)}&per_page=100`;
-                const res = await fetch(commitsUrl);
-                if (!res.ok) return null;
-                const commits = await res.json();
-                if (Array.isArray(commits) && commits.length > 0) {
-                    const lastCommit = commits[commits.length - 1];
-                    const dateStr = lastCommit?.commit?.author?.date || lastCommit?.commit?.committer?.date;
-                    const ts = dateStr ? Date.parse(dateStr) : NaN;
-                    return Number.isNaN(ts) ? null : ts;
-                }
-            } catch (e) {
-                console.warn(`取得 ${folder}/${fileName} 時間戳記失敗:`, e);
-            }
-            return null;
-        }
-
-        function isCandidateOlder(candidate, currentWinner) {
-            const candHasTime = typeof candidate.timestamp === 'number' && !Number.isNaN(candidate.timestamp);
-            const winHasTime = typeof currentWinner.timestamp === 'number' && !Number.isNaN(currentWinner.timestamp);
-
-            if (candHasTime && winHasTime) {
-                if (candidate.timestamp !== currentWinner.timestamp) {
-                    return candidate.timestamp < currentWinner.timestamp;
-                }
-                return candidate.priority < currentWinner.priority;
-            }
-            if (candHasTime && !winHasTime) return true;
-            if (!candHasTime && winHasTime) return false;
-            return candidate.priority < currentWinner.priority;
-        }
-
         async function loadPhotosFromGithub(isInitial = false) {
             const ownerRepo = 'jacky1903002/mediabox';
             const branch = 'main';
@@ -1037,106 +1004,79 @@
                         const apiUrl = `https://api.github.com/repos/${ownerRepo}/contents/${folder}?ref=${branch}`;
                         const rawBaseUrl = `https://raw.githubusercontent.com/${ownerRepo}/${branch}/${folder}/`;
 
-                        try {
-                            const res = await fetch(apiUrl);
-                            if (!res.ok) {
-                                console.warn(`資料夾 ${folder} 讀取狀態: ${res.status}`);
-                                return { folder, items: [], ok: false };
-                            }
-
-                            const data = await res.json();
-                            if (!Array.isArray(data)) {
-                                return { folder, items: [], ok: true };
-                            }
-
-                            const imageFiles = data.filter(item =>
-                                item.type === 'file' && imageExtensions.some(ext => item.name.toLowerCase().endsWith(ext))
-                            );
-
-                            const itemsWithTime = await Promise.all(
-                                imageFiles.map(async (file, idx) => {
-                                    const ts = await getFileOldestTimestamp(ownerRepo, branch, folder, file.name);
-                                    return {
-                                        folder,
-                                        defaultCategory,
-                                        priority,
-                                        idx,
-                                        fileName: file.name,
-                                        rawUrl: rawBaseUrl + encodeURIComponent(file.name),
-                                        timestamp: ts
-                                    };
-                                })
-                            );
-
-                            return { folder, items: itemsWithTime, ok: true };
-                        } catch (folderErr) {
-                            console.warn(`讀取 ${folder} 發生錯誤:`, folderErr);
-                            return { folder, items: [], ok: false };
+                        const res = await fetch(apiUrl);
+                        if (res.status === 404) {
+                            return { folder, items: [], ok: true, missing: true };
                         }
+                        if (!res.ok) {
+                            throw new Error(`HTTP ${res.status} (${folder})`);
+                        }
+
+                        const data = await res.json();
+                        const imageFiles = Array.isArray(data)
+                            ? data.filter(item => item.type === 'file' && imageExtensions.some(ext => item.name.toLowerCase().endsWith(ext)))
+                            : [];
+
+                        const items = imageFiles.map((file, idx) => ({
+                            folder,
+                            defaultCategory,
+                            priority,
+                            idx,
+                            fileName: file.name,
+                            rawUrl: rawBaseUrl + encodeURIComponent(file.name)
+                        }));
+
+                        return { folder, items, ok: true, missing: false };
                     })
                 );
 
-                const anySuccess = folderResults.some(r => r.ok);
                 const allCandidates = folderResults.flatMap(r => r.items);
-
-                // 依檔名比對，一模一樣的只保留最舊的那一個
                 const uniqueByFileName = new Map();
                 let duplicateRemovedCount = 0;
 
-                allCandidates.forEach(candidate => {
+                // 依資料夾 priority 由小到大（image 最舊 -> image-03 最新）保留最舊一筆
+                const sortedCandidates = [...allCandidates].sort((a, b) => a.priority - b.priority || a.idx - b.idx);
+                sortedCandidates.forEach(candidate => {
                     const key = candidate.fileName.toLowerCase();
                     if (!uniqueByFileName.has(key)) {
                         uniqueByFileName.set(key, candidate);
                     } else {
                         duplicateRemovedCount++;
-                        const existingWinner = uniqueByFileName.get(key);
-                        if (isCandidateOlder(candidate, existingWinner)) {
-                            uniqueByFileName.set(key, candidate);
-                        }
                     }
                 });
 
                 const dedupedCandidates = Array.from(uniqueByFileName.values());
-
-                const fetchedPhotos = dedupedCandidates.map((item, idx) => {
+                photoList = dedupedCandidates.map((item, idx) => {
                     const uniqueKey = `${item.folder}/${item.fileName}`;
-                    const autoNotes = generateNotesFromFileName(item.fileName);
-
                     const existing = photoList.find(
                         p =>
                             p.url === item.rawUrl ||
                             p.fileName === uniqueKey ||
                             (p.fileName && p.fileName.split('/').pop().toLowerCase() === item.fileName.toLowerCase())
                     );
-
                     return {
                         id: existing ? existing.id : `p_${item.folder}_${idx}_${Date.now()}`,
                         category: existing ? existing.category : item.defaultCategory,
                         fileName: uniqueKey,
-                        rawFileName: item.fileName,
                         url: item.rawUrl,
-                        notes: existing ? existing.notes : autoNotes
+                        notes: existing ? existing.notes : generateNotesFromFileName(item.fileName)
                     };
                 });
 
-                if (fetchedPhotos.length > 0) {
-                    photoList = fetchedPhotos;
-                    saveData();
-                    populatePhotoCategoryFilter();
-                    renderPhotoGallery();
-                    if (!isInitial) {
-                        const summary = folderResults.map(r => `${r.folder}: ${r.items.length} 張`).join('、');
-                        const dupMsg = duplicateRemovedCount > 0 ? `，已自動去除 ${duplicateRemovedCount} 張重複檔名（保留最舊）` : '';
-                        alert(`已成功同步 ${fetchedPhotos.length} 張照片（${summary}${dupMsg}）！`);
-                    }
-                } else if (!anySuccess) {
-                    throw new Error('所有 GitHub 資料夾皆無法存取');
-                } else {
-                    if (!isInitial) alert("四個 GitHub 資料夾（image、image-01、image-02、image-03）中皆未找到圖片檔案。");
+                saveData();
+                populatePhotoCategoryFilter();
+                renderPhotoGallery();
+
+                if (!isInitial) {
+                    const summary = folderResults
+                        .map(r => r.missing ? `${r.folder}: 未建立` : `${r.folder}: ${r.items.length} 張`)
+                        .join('、');
+                    const dupMsg = duplicateRemovedCount > 0 ? `，已去除 ${duplicateRemovedCount} 張重複檔名（保留最舊）` : '';
+                    alert(`同步完成，共 ${photoList.length} 張（${summary}${dupMsg}）`);
                 }
             } catch (err) {
                 console.error("載入 GitHub 照片失敗:", err);
-                if (!isInitial) alert("抓取 GitHub 照片失敗，請檢查網路連線、資料夾名稱或儲存庫權限。");
+                if (!isInitial) alert(`抓取 GitHub 照片失敗：${err.message || '請檢查網路連線、資料夾名稱或儲存庫權限'}`);
             }
         }
 
