@@ -505,11 +505,10 @@
             populateVideoCategoryFilter();
             populateVideoPlaylist();
             
+            populatePhotoCategoryFilter();
+            renderPhotoGallery();
             if (photoList.length === 0) {
                 loadPhotosFromGithub(true);
-            } else {
-                populatePhotoCategoryFilter();
-                renderPhotoGallery();
             }
             
             if (videoList.length > 0) {
@@ -993,48 +992,79 @@
             { folder: 'image-03', defaultCategory: '興趣與收藏', priority: 3 }
         ];
 
+        let lastGithubSyncAt = 0;
+        let cachedGithubTreeItems = null;
+
         async function loadPhotosFromGithub(isInitial = false) {
             const ownerRepo = 'jacky1903002/mediabox';
             const branch = 'main';
             const imageExtensions = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.bmp'];
+            const targetFolders = new Map(GITHUB_PHOTO_FOLDERS.map(item => [item.folder, item]));
 
             try {
-                const folderResults = await Promise.all(
-                    GITHUB_PHOTO_FOLDERS.map(async ({ folder, defaultCategory, priority }) => {
-                        const apiUrl = `https://api.github.com/repos/${ownerRepo}/contents/${folder}?ref=${branch}`;
-                        const rawBaseUrl = `https://raw.githubusercontent.com/${ownerRepo}/${branch}/${folder}/`;
+                const now = Date.now();
+                const cacheTtlMs = 60 * 1000; // 60 秒內重複同步直接沿用快取，節省 API 次數
 
-                        const res = await fetch(apiUrl);
-                        if (res.status === 404) {
-                            return { folder, items: [], ok: true, missing: true };
-                        }
-                        if (!res.ok) {
-                            throw new Error(`HTTP ${res.status} (${folder})`);
-                        }
+                let treeData = cachedGithubTreeItems;
+                if (!treeData || (now - lastGithubSyncAt > cacheTtlMs)) {
+                    const treeUrl = `https://api.github.com/repos/${ownerRepo}/git/trees/${branch}?recursive=1`;
+                    const res = await fetch(treeUrl);
 
-                        const data = await res.json();
-                        const imageFiles = Array.isArray(data)
-                            ? data.filter(item => item.type === 'file' && imageExtensions.some(ext => item.name.toLowerCase().endsWith(ext)))
-                            : [];
+                    if (res.status === 403) {
+                        const resetHeader = res.headers.get('X-RateLimit-Reset');
+                        const resetTimeText = resetHeader
+                            ? new Date(Number(resetHeader) * 1000).toLocaleTimeString('zh-TW')
+                            : '稍後';
+                        throw new Error(`已達 GitHub API 每小時 60 次請求上限（HTTP 403），預計於 ${resetTimeText} 恢復，或可先使用「匯入 EXCEL」／既有本機快取資料。`);
+                    }
 
-                        const items = imageFiles.map((file, idx) => ({
-                            folder,
-                            defaultCategory,
-                            priority,
-                            idx,
-                            fileName: file.name,
-                            rawUrl: rawBaseUrl + encodeURIComponent(file.name)
-                        }));
+                    if (!res.ok) {
+                        throw new Error(`HTTP ${res.status}`);
+                    }
 
-                        return { folder, items, ok: true, missing: false };
-                    })
-                );
+                    const json = await res.json();
+                    treeData = Array.isArray(json.tree) ? json.tree : [];
+                    cachedGithubTreeItems = treeData;
+                    lastGithubSyncAt = now;
+                }
 
-                const allCandidates = folderResults.flatMap(r => r.items);
+                const folderCounts = {
+                    'image': 0,
+                    'image-01': 0,
+                    'image-02': 0,
+                    'image-03': 0
+                };
+
+                const allCandidates = [];
+
+                treeData.forEach((node, idx) => {
+                    if (node.type !== 'blob' || typeof node.path !== 'string') return;
+                    const parts = node.path.split('/');
+                    if (parts.length !== 2) return;
+
+                    const [folder, fileName] = parts;
+                    const folderCfg = targetFolders.get(folder);
+                    if (!folderCfg) return;
+
+                    const isImage = imageExtensions.some(ext => fileName.toLowerCase().endsWith(ext));
+                    if (!isImage) return;
+
+                    folderCounts[folder] = (folderCounts[folder] || 0) + 1;
+
+                    allCandidates.push({
+                        folder,
+                        defaultCategory: folderCfg.defaultCategory,
+                        priority: folderCfg.priority,
+                        idx,
+                        fileName,
+                        rawUrl: `https://raw.githubusercontent.com/${ownerRepo}/${branch}/${folder}/${encodeURIComponent(fileName)}`
+                    });
+                });
+
+                // 依檔名比對，一模一樣的只保留最舊的那一個（image 最舊 -> image-03 最新）
                 const uniqueByFileName = new Map();
                 let duplicateRemovedCount = 0;
 
-                // 依資料夾 priority 由小到大（image 最舊 -> image-03 最新）保留最舊一筆
                 const sortedCandidates = [...allCandidates].sort((a, b) => a.priority - b.priority || a.idx - b.idx);
                 sortedCandidates.forEach(candidate => {
                     const key = candidate.fileName.toLowerCase();
@@ -1068,8 +1098,8 @@
                 renderPhotoGallery();
 
                 if (!isInitial) {
-                    const summary = folderResults
-                        .map(r => r.missing ? `${r.folder}: 未建立` : `${r.folder}: ${r.items.length} 張`)
+                    const summary = Object.entries(folderCounts)
+                        .map(([f, c]) => `${f}: ${c} 張`)
                         .join('、');
                     const dupMsg = duplicateRemovedCount > 0 ? `，已去除 ${duplicateRemovedCount} 張重複檔名（保留最舊）` : '';
                     alert(`同步完成，共 ${photoList.length} 張（${summary}${dupMsg}）`);
