@@ -286,12 +286,22 @@
                     </div>
                     <div>
                         <h2 class="font-extrabold text-stone-900 dark:text-white text-base">照片記錄</h2>
-                        <p class="text-xs text-stone-600 dark:text-stone-400 font-medium">已連結 GitHub (`jacky1903002/mediabox/image`) 自動載入與管理</p>
+                        <p class="text-xs text-stone-600 dark:text-stone-400 font-medium">同步 GitHub (`image`、`image-01`、`image-02`、`image-03`) 並自動保留最舊重複檔名</p>
                     </div>
                 </div>
 
                 <!-- 獨立匯入匯出與操作按鈕 -->
                 <div class="flex items-center gap-2 flex-wrap text-xs">
+                    <!-- 分類下拉選單 -->
+                    <div class="flex items-center gap-1.5 bg-[#f7f3eb] dark:bg-stone-800 px-2.5 py-1.5 rounded-xl border border-stone-300 dark:border-stone-700">
+                        <label for="photoCategoryFilter" class="font-extrabold text-stone-700 dark:text-stone-300 whitespace-nowrap flex items-center gap-1">
+                            <i class="fa-solid fa-filter text-amber-600"></i> 分類:
+                        </label>
+                        <select id="photoCategoryFilter" onchange="onPhotoCategoryFilterChange()" class="text-xs font-bold p-1 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 text-stone-900 dark:text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            <option value="ALL">全部分類</option>
+                        </select>
+                    </div>
+
                     <button onclick="loadPhotosFromGithub()" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-2 rounded-xl font-bold transition flex items-center space-x-1.5 shadow">
                         <i class="fa-solid fa-rotate-right"></i>
                         <span>同步 GitHub 照片</span>
@@ -403,7 +413,17 @@
             <div class="grid grid-cols-1 gap-3">
                 <div>
                     <label class="text-xs font-bold text-stone-700 dark:text-stone-300">相片分類 *</label>
-                    <input type="text" id="pFormCategory" placeholder="例如: 自然風景, 旅遊紀錄, 家族合照" class="w-full text-xs p-2.5 bg-[#fcfaf7] dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-stone-900 dark:text-white rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    <select id="pFormCategory" class="w-full text-xs p-2.5 bg-[#fcfaf7] dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-stone-900 dark:text-white rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        <option value="旅遊與出遊">旅遊與出遊</option>
+                        <option value="家人與日常">家人與日常</option>
+                        <option value="興趣與收藏">興趣與收藏</option>
+                        <option value="美食與探店">美食與探店</option>
+                        <option value="實用與備忘錄">實用與備忘錄</option>
+                        <option value="專案／客戶別">專案／客戶別</option>
+                        <option value="階段／流程別">階段／流程別</option>
+                        <option value="會議與活動">會議與活動</option>
+                        <option value="素材與文件">素材與文件</option>
+                    </select>
                 </div>
                 <div>
                     <label class="text-xs font-bold text-stone-700 dark:text-stone-300">圖片網址 (URL) *</label>
@@ -437,6 +457,19 @@
         let currentUser = null;
         let currentPhotoSize = 'medium';
         let selectedPlaylistCategory = 'ALL';
+        let selectedPhotoCategory = 'ALL';
+
+        const PHOTO_CATEGORIES = [
+            '旅遊與出遊',
+            '家人與日常',
+            '興趣與收藏',
+            '美食與探店',
+            '實用與備忘錄',
+            '專案／客戶別',
+            '階段／流程別',
+            '會議與活動',
+            '素材與文件'
+        ];
 
         let selectedVideoIds = [];
         let selectedPhotoIds = [];
@@ -475,6 +508,7 @@
             if (photoList.length === 0) {
                 loadPhotosFromGithub(true);
             } else {
+                populatePhotoCategoryFilter();
                 renderPhotoGallery();
             }
             
@@ -555,6 +589,7 @@
                     renderVideoSections();
                     populateVideoCategoryFilter();
                     populateVideoPlaylist();
+                    populatePhotoCategoryFilter();
                     renderPhotoGallery();
                 }
             });
@@ -635,7 +670,7 @@
             return match ? match[1] : url;
         }
 
-        // ================= 影音撥放器 (TAB 1) 邏輯：左側分類拖曳與下拉篩選 =================
+        // ================= 影音撥放器 (TAB 1) 邏輯 =================
         function renderVideoSections() {
             const container = document.getElementById('videoCategorySections');
             if(!container) return;
@@ -667,7 +702,6 @@
                 container.appendChild(sec);
                 const dropzone = sec.querySelector('.video-grid-dropzone');
 
-                // 拖曳事件處理
                 dropzone.addEventListener('dragover', handleVideoDragOver);
                 dropzone.addEventListener('dragleave', handleVideoDragLeave);
                 dropzone.addEventListener('drop', (e) => handleVideoDrop(e, cat));
@@ -708,7 +742,6 @@
             updateVideoBatchBtnUI();
         }
 
-        // 下拉式選單選取分類更新與邏輯
         function populateVideoCategoryFilter() {
             const filter = document.getElementById('playlistCategoryFilter');
             if (!filter) return;
@@ -762,7 +795,6 @@
             document.getElementById('videoPlaylistCount').innerText = `${filteredList.length} / ${videoList.length} 部`;
         }
 
-        // --- 影音拖曳處理 ---
         let draggedVideoId = null;
 
         function handleVideoDragStart(e, id) {
@@ -889,7 +921,6 @@
             currentPlayingVideoId = null;
         }
 
-        // --- 影音專屬匯入匯出功能 ---
         function exportVideoExcel() {
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(videoList), "影音撥放器");
@@ -955,48 +986,188 @@
             }
         }
 
+        const GITHUB_PHOTO_FOLDERS = [
+            { folder: 'image', defaultCategory: '素材與文件', priority: 0 },
+            { folder: 'image-01', defaultCategory: '旅遊與出遊', priority: 1 },
+            { folder: 'image-02', defaultCategory: '家人與日常', priority: 2 },
+            { folder: 'image-03', defaultCategory: '興趣與收藏', priority: 3 }
+        ];
+
+        async function getFileOldestTimestamp(ownerRepo, branch, folder, fileName) {
+            try {
+                const commitsUrl = `https://api.github.com/repos/${ownerRepo}/commits?sha=${branch}&path=${encodeURIComponent(`${folder}/${fileName}`)}&per_page=100`;
+                const res = await fetch(commitsUrl);
+                if (!res.ok) return null;
+                const commits = await res.json();
+                if (Array.isArray(commits) && commits.length > 0) {
+                    const lastCommit = commits[commits.length - 1];
+                    const dateStr = lastCommit?.commit?.author?.date || lastCommit?.commit?.committer?.date;
+                    const ts = dateStr ? Date.parse(dateStr) : NaN;
+                    return Number.isNaN(ts) ? null : ts;
+                }
+            } catch (e) {
+                console.warn(`取得 ${folder}/${fileName} 時間戳記失敗:`, e);
+            }
+            return null;
+        }
+
+        function isCandidateOlder(candidate, currentWinner) {
+            const candHasTime = typeof candidate.timestamp === 'number' && !Number.isNaN(candidate.timestamp);
+            const winHasTime = typeof currentWinner.timestamp === 'number' && !Number.isNaN(currentWinner.timestamp);
+
+            if (candHasTime && winHasTime) {
+                if (candidate.timestamp !== currentWinner.timestamp) {
+                    return candidate.timestamp < currentWinner.timestamp;
+                }
+                return candidate.priority < currentWinner.priority;
+            }
+            if (candHasTime && !winHasTime) return true;
+            if (!candHasTime && winHasTime) return false;
+            return candidate.priority < currentWinner.priority;
+        }
+
         async function loadPhotosFromGithub(isInitial = false) {
-            const apiUrl = 'https://api.github.com/repos/jacky1903002/mediabox/contents/image';
-            const rawBaseUrl = 'https://raw.githubusercontent.com/jacky1903002/mediabox/main/image/';
+            const ownerRepo = 'jacky1903002/mediabox';
+            const branch = 'main';
+            const imageExtensions = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.bmp'];
 
             try {
-                const res = await fetch(apiUrl);
-                if (!res.ok) throw new Error('無法存取 GitHub API');
+                const folderResults = await Promise.all(
+                    GITHUB_PHOTO_FOLDERS.map(async ({ folder, defaultCategory, priority }) => {
+                        const apiUrl = `https://api.github.com/repos/${ownerRepo}/contents/${folder}?ref=${branch}`;
+                        const rawBaseUrl = `https://raw.githubusercontent.com/${ownerRepo}/${branch}/${folder}/`;
 
-                const data = await res.json();
-                if (Array.isArray(data)) {
-                    const imageExtensions = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.bmp'];
-                    const imageFiles = data.filter(item => 
-                        item.type === 'file' && imageExtensions.some(ext => item.name.toLowerCase().endsWith(ext))
+                        try {
+                            const res = await fetch(apiUrl);
+                            if (!res.ok) {
+                                console.warn(`資料夾 ${folder} 讀取狀態: ${res.status}`);
+                                return { folder, items: [], ok: false };
+                            }
+
+                            const data = await res.json();
+                            if (!Array.isArray(data)) {
+                                return { folder, items: [], ok: true };
+                            }
+
+                            const imageFiles = data.filter(item =>
+                                item.type === 'file' && imageExtensions.some(ext => item.name.toLowerCase().endsWith(ext))
+                            );
+
+                            const itemsWithTime = await Promise.all(
+                                imageFiles.map(async (file, idx) => {
+                                    const ts = await getFileOldestTimestamp(ownerRepo, branch, folder, file.name);
+                                    return {
+                                        folder,
+                                        defaultCategory,
+                                        priority,
+                                        idx,
+                                        fileName: file.name,
+                                        rawUrl: rawBaseUrl + encodeURIComponent(file.name),
+                                        timestamp: ts
+                                    };
+                                })
+                            );
+
+                            return { folder, items: itemsWithTime, ok: true };
+                        } catch (folderErr) {
+                            console.warn(`讀取 ${folder} 發生錯誤:`, folderErr);
+                            return { folder, items: [], ok: false };
+                        }
+                    })
+                );
+
+                const anySuccess = folderResults.some(r => r.ok);
+                const allCandidates = folderResults.flatMap(r => r.items);
+
+                // 依檔名比對，一模一樣的只保留最舊的那一個
+                const uniqueByFileName = new Map();
+                let duplicateRemovedCount = 0;
+
+                allCandidates.forEach(candidate => {
+                    const key = candidate.fileName.toLowerCase();
+                    if (!uniqueByFileName.has(key)) {
+                        uniqueByFileName.set(key, candidate);
+                    } else {
+                        duplicateRemovedCount++;
+                        const existingWinner = uniqueByFileName.get(key);
+                        if (isCandidateOlder(candidate, existingWinner)) {
+                            uniqueByFileName.set(key, candidate);
+                        }
+                    }
+                });
+
+                const dedupedCandidates = Array.from(uniqueByFileName.values());
+
+                const fetchedPhotos = dedupedCandidates.map((item, idx) => {
+                    const uniqueKey = `${item.folder}/${item.fileName}`;
+                    const autoNotes = generateNotesFromFileName(item.fileName);
+
+                    const existing = photoList.find(
+                        p =>
+                            p.url === item.rawUrl ||
+                            p.fileName === uniqueKey ||
+                            (p.fileName && p.fileName.split('/').pop().toLowerCase() === item.fileName.toLowerCase())
                     );
 
-                    const fetchedPhotos = imageFiles.map((file, idx) => {
-                        const rawUrl = rawBaseUrl + encodeURIComponent(file.name);
-                        const autoNotes = generateNotesFromFileName(file.name);
-                        
-                        const existing = photoList.find(p => p.url === rawUrl || p.fileName === file.name);
+                    return {
+                        id: existing ? existing.id : `p_${item.folder}_${idx}_${Date.now()}`,
+                        category: existing ? existing.category : item.defaultCategory,
+                        fileName: uniqueKey,
+                        rawFileName: item.fileName,
+                        url: item.rawUrl,
+                        notes: existing ? existing.notes : autoNotes
+                    };
+                });
 
-                        return {
-                            id: existing ? existing.id : 'p_gh_' + idx + '_' + Date.now(),
-                            category: existing ? existing.category : 'GitHub 相簿',
-                            fileName: file.name,
-                            url: rawUrl,
-                            notes: existing ? existing.notes : autoNotes
-                        };
-                    });
-
-                    if (fetchedPhotos.length > 0) {
-                        photoList = fetchedPhotos;
-                        saveData();
-                        renderPhotoGallery();
-                        if (!isInitial) alert(`已成功從 GitHub 同步 ${fetchedPhotos.length} 張照片！`);
-                    } else {
-                        if (!isInitial) alert("GitHub 資料夾中未找到圖片檔案。");
+                if (fetchedPhotos.length > 0) {
+                    photoList = fetchedPhotos;
+                    saveData();
+                    populatePhotoCategoryFilter();
+                    renderPhotoGallery();
+                    if (!isInitial) {
+                        const summary = folderResults.map(r => `${r.folder}: ${r.items.length} 張`).join('、');
+                        const dupMsg = duplicateRemovedCount > 0 ? `，已自動去除 ${duplicateRemovedCount} 張重複檔名（保留最舊）` : '';
+                        alert(`已成功同步 ${fetchedPhotos.length} 張照片（${summary}${dupMsg}）！`);
                     }
+                } else if (!anySuccess) {
+                    throw new Error('所有 GitHub 資料夾皆無法存取');
+                } else {
+                    if (!isInitial) alert("四個 GitHub 資料夾（image、image-01、image-02、image-03）中皆未找到圖片檔案。");
                 }
             } catch (err) {
                 console.error("載入 GitHub 照片失敗:", err);
-                if (!isInitial) alert("抓取 GitHub 照片失敗，請檢查網路連線或儲存庫權限。");
+                if (!isInitial) alert("抓取 GitHub 照片失敗，請檢查網路連線、資料夾名稱或儲存庫權限。");
+            }
+        }
+
+        function getAllPhotoCategories() {
+            const existingCats = photoList.map(p => p.category || '素材與文件');
+            return [...new Set([...PHOTO_CATEGORIES, ...existingCats])];
+        }
+
+        function populatePhotoCategoryFilter() {
+            const filter = document.getElementById('photoCategoryFilter');
+            if (!filter) return;
+
+            const categories = getAllPhotoCategories();
+            if (selectedPhotoCategory !== 'ALL' && !categories.includes(selectedPhotoCategory)) {
+                selectedPhotoCategory = 'ALL';
+            }
+
+            let html = `<option value="ALL">全部分類 (${photoList.length})</option>`;
+            categories.forEach(cat => {
+                const count = photoList.filter(p => (p.category || '素材與文件') === cat).length;
+                html += `<option value="${cat}" ${selectedPhotoCategory === cat ? 'selected' : ''}>${cat} (${count})</option>`;
+            });
+
+            filter.innerHTML = html;
+        }
+
+        function onPhotoCategoryFilterChange() {
+            const filter = document.getElementById('photoCategoryFilter');
+            if (filter) {
+                selectedPhotoCategory = filter.value;
+                renderPhotoGallery();
             }
         }
 
@@ -1013,9 +1184,12 @@
             if(!container) return;
             container.innerHTML = '';
 
-            const categories = [...new Set(photoList.map(p => p.category || '未分類'))];
+            const allCategories = getAllPhotoCategories();
+            const categoriesToRender = selectedPhotoCategory === 'ALL'
+                ? allCategories
+                : [selectedPhotoCategory];
 
-            if (categories.length === 0) {
+            if (photoList.length === 0 && selectedPhotoCategory === 'ALL') {
                 container.innerHTML = `
                     <div class="p-8 text-center text-xs font-bold text-stone-500 bg-white dark:bg-stone-900 rounded-2xl border border-stone-300 dark:border-stone-800 space-y-3">
                         <p>目前尚無照片項目，請點擊上方「同步 GitHub 照片」或「新增照片」</p>
@@ -1026,11 +1200,11 @@
                 return;
             }
 
-            categories.forEach(cat => {
+            categoriesToRender.forEach(cat => {
                 const sec = document.createElement('div');
                 sec.className = "bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-800 rounded-2xl p-6 shadow-sm space-y-4 transition-colors";
                 
-                const catPhotos = photoList.filter(p => (p.category||'未分類') === cat);
+                const catPhotos = photoList.filter(p => (p.category || '素材與文件') === cat);
 
                 sec.innerHTML = `
                     <div class="flex items-center justify-between border-b border-stone-200 dark:border-stone-800 pb-3">
@@ -1040,23 +1214,27 @@
                         </h3>
                         <span class="text-[11px] font-bold text-stone-500 dark:text-stone-400"><i class="fa-solid fa-arrows-up-down-left-right mr-1"></i> 可拖曳排序/跨區</span>
                     </div>
-                    <div id="photoDropzone_${encodeURIComponent(cat)}" class="photo-grid-dropzone grid gap-6 transition-all min-h-[120px] p-2 rounded-xl border-2 border-transparent" data-category="${cat}"></div>
+                    <div id="photoDropzone_${encodeURIComponent(cat)}" class="photo-grid-dropzone grid gap-6 transition-all min-h-[120px] p-2 rounded-xl border-2 border-dashed border-stone-200 dark:border-stone-800" data-category="${cat}"></div>
                 `;
 
                 container.appendChild(sec);
 
                 const grid = sec.querySelector('.photo-grid-dropzone');
                 if (currentPhotoSize === 'small') {
-                    grid.className = "photo-grid-dropzone grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 transition-all min-h-[120px] p-2 rounded-xl border-2 border-transparent";
+                    grid.className = "photo-grid-dropzone grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 transition-all min-h-[120px] p-2 rounded-xl border-2 border-dashed border-stone-200 dark:border-stone-800";
                 } else if (currentPhotoSize === 'large') {
-                    grid.className = "photo-grid-dropzone grid grid-cols-1 gap-6 transition-all min-h-[120px] p-2 rounded-xl border-2 border-transparent";
+                    grid.className = "photo-grid-dropzone grid grid-cols-1 gap-6 transition-all min-h-[120px] p-2 rounded-xl border-2 border-dashed border-stone-200 dark:border-stone-800";
                 } else {
-                    grid.className = "photo-grid-dropzone grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 transition-all min-h-[120px] p-2 rounded-xl border-2 border-transparent";
+                    grid.className = "photo-grid-dropzone grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 transition-all min-h-[120px] p-2 rounded-xl border-2 border-dashed border-stone-200 dark:border-stone-800";
                 }
 
                 grid.addEventListener('dragover', handlePhotoDragOver);
                 grid.addEventListener('dragleave', handlePhotoDragLeave);
                 grid.addEventListener('drop', (e) => handlePhotoDrop(e, cat));
+
+                if (catPhotos.length === 0) {
+                    grid.innerHTML = `<div class="col-span-full flex items-center justify-center text-xs font-bold text-stone-400 py-6">此分類尚無照片，可將其他照片拖曳至此</div>`;
+                }
 
                 catPhotos.forEach(p => {
                     const isChecked = selectedPhotoIds.includes(p.id);
@@ -1084,7 +1262,7 @@
                         </div>
                         <div class="p-3.5 bg-white dark:bg-stone-900 border-t border-stone-200 dark:border-stone-800 space-y-1">
                             <div class="flex items-center justify-between text-[11px] text-amber-700 dark:text-amber-400 font-extrabold">
-                                <span>${p.category || '未分類'}</span>
+                                <span>${p.category || '素材與文件'}</span>
                                 <span class="text-stone-400 font-medium"><i class="fa-solid fa-i-cursor mr-1"></i>雙擊備註修改</span>
                             </div>
                             <div id="notesDisplay_${p.id}" class="text-xs text-stone-700 dark:text-stone-300 font-medium truncate cursor-pointer hover:text-amber-600 transition" title="點擊兩次以編輯備註" ondblclick="enableNotesEdit('${p.id}')">
@@ -1124,7 +1302,6 @@
             renderPhotoGallery();
         }
 
-        // --- 照片拖曳處理 ---
         let draggedPhotoId = null;
 
         function handlePhotoDragStart(e, id) {
@@ -1157,6 +1334,7 @@
             if (photo) {
                 photo.category = targetCat;
                 saveData();
+                populatePhotoCategoryFilter();
                 renderPhotoGallery();
             }
         }
@@ -1166,7 +1344,7 @@
             if (!photo) return;
 
             document.getElementById('lbImage').src = photo.url;
-            document.getElementById('lbCategory').innerText = `分類: ${photo.category || '未分類'}`;
+            document.getElementById('lbCategory').innerText = `分類: ${photo.category || '素材與文件'}`;
             document.getElementById('lbNotes').innerText = photo.notes ? `備註: ${photo.notes}` : '無備註說明';
             document.getElementById('lightboxModal').classList.remove('hidden');
         }
@@ -1201,6 +1379,7 @@
             if (confirm(`確定要批次刪除選取的 ${selectedPhotoIds.length} 張照片嗎？`)) {
                 photoList = photoList.filter(p => !selectedPhotoIds.includes(p.id));
                 selectedPhotoIds = [];
+                populatePhotoCategoryFilter();
                 renderPhotoGallery();
                 saveData();
             }
@@ -1210,6 +1389,7 @@
             if (confirm("確定刪除這張照片嗎？")) {
                 photoList = photoList.filter(p => p.id !== id);
                 selectedPhotoIds = selectedPhotoIds.filter(x => x !== id);
+                populatePhotoCategoryFilter();
                 renderPhotoGallery();
                 saveData();
             }
@@ -1219,7 +1399,7 @@
         function closePhotoModal() { document.getElementById('photoModal').classList.add('hidden'); }
 
         function savePhotoItem() {
-            const category = document.getElementById('pFormCategory').value.trim() || '預設相簿';
+            const category = document.getElementById('pFormCategory').value.trim() || '素材與文件';
             const url = document.getElementById('pFormUrl').value.trim();
             if (!url) { alert("請填寫圖片網址"); return; }
 
@@ -1231,11 +1411,11 @@
             });
 
             closePhotoModal();
+            populatePhotoCategoryFilter();
             renderPhotoGallery();
             saveData();
         }
 
-        // --- 照片記錄專屬匯入匯出功能 ---
         function exportPhotoExcel() {
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(photoList), "照片記錄");
@@ -1254,10 +1434,11 @@
                     if (imported.length > 0) {
                         photoList = imported.map((item, index) => ({
                             id: item.id || ('p_' + Date.now() + '_' + index),
-                            category: item.category || '未分類',
+                            category: item.category || '素材與文件',
                             url: item.url || '',
                             notes: item.notes || '雙擊此處編輯備註內容'
                         }));
+                        populatePhotoCategoryFilter();
                         renderPhotoGallery();
                         saveData();
                         alert("照片紀錄匯入成功！");
